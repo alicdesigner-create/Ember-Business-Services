@@ -404,61 +404,51 @@ document.querySelectorAll('.service-square, .step-card, .stat-square, .contact-i
 });
 
 /* ---------- Contact Form ---------- */
-const SUPABASE_URL      = 'https://quwbtbtxaviodypxfywe.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1d2J0YnR4YXZpb2R5cHhmeXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMDk0NDAsImV4cCI6MjA1Nzc4NTQ0MH0.ZVWP4SQTuso2Lidmf7f6N8tIvdCxdF7l70QkjAIOZLQ';
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mjygjekp';
 
 async function handleFormSubmit(e) {
   e.preventDefault();
 
-  const btn     = document.getElementById('form-submit-btn');
+  const form = document.getElementById('contact-form');
+  const btn = document.getElementById('form-submit-btn');
   const success = document.getElementById('form-success');
-  const errDiv  = document.getElementById('form-error');
+  const errDiv = document.getElementById('form-error');
 
-  const name    = document.getElementById('form-name').value.trim();
-  const email   = document.getElementById('form-email').value.trim();
-  const message = document.getElementById('form-message').value.trim();
-
-  // Reset feedback
   success.classList.add('hidden');
   errDiv.classList.add('hidden');
-
-  // Loading state
   btn.disabled = true;
   btn.style.opacity = '0.6';
 
   try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/contact`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ name, email, message }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok || data.error) {
-      throw new Error(data.error || 'Request failed');
+    if (FORMSPREE_ENDPOINT.endsWith('REPLACE_WITH_FORM_ID')) {
+      throw new Error('Formspree form endpoint is not configured.');
     }
 
-    document.getElementById('contact-form').reset();
+    const res = await fetch(FORMSPREE_ENDPOINT, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(form),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || data.errors) {
+      throw new Error(data.errors?.map(error => error.message).join(', ') || 'Request failed');
+    }
+
+    form.reset();
     success.textContent = translations[currentLanguage]['form-success'];
     success.classList.remove('hidden');
     setTimeout(() => success.classList.add('hidden'), 6000);
-
   } catch (err) {
     console.error('Form error:', err);
     errDiv.textContent = translations[currentLanguage]['form-error'];
     errDiv.classList.remove('hidden');
     setTimeout(() => errDiv.classList.add('hidden'), 6000);
-
   } finally {
     btn.disabled = false;
     btn.style.opacity = '1';
   }
 }
-
 /* ---------- Global Subtle Parallax ---------- */
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
